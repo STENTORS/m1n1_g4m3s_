@@ -51,7 +51,9 @@ int speedY = 1;
 
 int score = 0;
 
+int game = 0;
 bool gameState = true;
+
 void setup() {
   Serial.begin(9600);
   u.begin();
@@ -65,11 +67,25 @@ void setup() {
 
   digitalWrite(yayLed, LOW);
   digitalWrite(awLed, LOW);
+  u.begin(/*Select=*/ 2, /*Right/Next=*/ 5, /*Left/Prev=*/ 3, /*Up=*/ 6, /*Down=*/ 4); 
+
   splashPage();
 }
 
 void loop() {
-  playPong();
+  if (game == 0){
+    game = gamesPage();
+  } 
+  if (game == 1) {
+    playPong();
+  }
+  if (game == 2) {
+    playPong();
+  }
+  if (game == 3) {
+    playPong();
+  }
+
 }
 
 
@@ -83,7 +99,8 @@ void splashPage() {
   }
   u.clearBuffer();
   u.setFont(u8g2_font_6x10_tf);
-  u.drawStr(42, 38, "GAMES");
+  u.setFont(u8g2_font_unifont_t_symbols);
+  u.drawUTF8(42, 38, "☃"); 
   u.sendBuffer();
   delay(500);
   for (int i = 2; i < 124; i += 12) {
@@ -96,24 +113,61 @@ void splashPage() {
 }
 
 
-void gamesPage() {
+int gamesPage() {
   u.setFont(u8g2_font_6x10_tf);
   u.setFontRefHeightAll();
   uint8_t selection = u.userInterfaceSelectionList("m1n1_g4m3s_", 1, "P0ng\nAster0ids\nTetr1s");
-
+  return selection;
 }
 
 
-// G4ME 1 - P0NG
+void aw() {
+  u.clearBuffer();
+  u.setFont(u8g2_font_6x10_tf);
+  u.drawStr(10, 10, "Womp Womp...");
+  u.drawStr(10, 30, "Score: ");
+  char scoreStr[10];
+  sprintf(scoreStr, "%d", score);
+  u.drawStr(50, 30, scoreStr);
+
+
+  u.drawStr(10, 50, "Home btn: reset");
+  digitalWrite(yayLed, LOW);
+  digitalWrite(awLed, HIGH);
+  
+  u.sendBuffer();
+}
+
+void yay() {
+  u.clearBuffer();
+  u.setFont(u8g2_font_6x10_tf);
+  u.drawStr(10, 10, "Yipppyy!!");
+  u.drawStr(10, 30, "Score: ");
+  u.drawStr(10, 50, score);
+
+  u.drawStr(10, 50, "Home btn: reset");
+  digitalWrite(yayLed, HIGH);
+  digitalWrite(awLed, LOW);
+  
+  u.sendBuffer();
+}
+
+
+
+// G4ME 1 - P0NG playPong to start it
 
 void playPong() {
   if (gameState) {
     pongLogic();
   } else {
     aw();
-    if (digitalRead(mainPin) == LOW) {
-      gameState = true;
-      resetVars();
+    if (millis() > buttonDebounce) {
+      buttonDebounce = millis() + buttonSensitivity;
+      if (digitalRead(mainPin) == LOW) {
+        gameState = true;
+        game = 0;
+        resetVars();
+      }
     }
   }
 }
@@ -134,7 +188,7 @@ void pongLogic() {
   if (ballX >= p2X && ballY >= p2Y && ballY <= p2Y + 10) {
     score = score + 1;
     speedX = speedX * -1;
-    speedY = rand() % 2;
+    speedY = rand() % 3;
     speedY = speedY * -1;
     digitalWrite(yayLed, HIGH);
     digitalWrite(awLed, LOW);
@@ -143,7 +197,7 @@ void pongLogic() {
   if (ballX <= p1X && ballY >= p1Y && ballY <= p1Y + 10) {
     score = score + 1;
     speedX = speedX * -1;
-    speedY = rand() % 2;
+    speedY = rand() % 3;
     speedY = speedY * -1;
     digitalWrite(yayLed, LOW);
     digitalWrite(awLed, HIGH);
@@ -183,7 +237,7 @@ void pongLogic() {
   }
   drawPong();
 }
-
+//u8g2_font_unifont_t_78_79_9996 
 void resetVars() {
   ballX = 64;
   ballY = 31;
@@ -204,19 +258,5 @@ void drawPong() {
   u.drawLine(p1X, p1Y, p1X, p1Y + 10);
   u.drawLine(p2X, p2Y, p2X, p2Y + 10);
   u.drawCircle(ballX, ballY, 1, U8G2_DRAW_ALL);
-  u.sendBuffer();
-}
-
-void aw() {
-  u.clearBuffer();
-  u.setFont(u8g2_font_6x10_tf);
-  u.drawStr(10, 10, "Womp Womp...");
-  u.drawStr(10, 30, "Score: ");
-  u.print(score);
-
-  u.drawStr(10, 50, "Home btn: reset");
-  digitalWrite(yayLed, LOW);
-  digitalWrite(awLed, HIGH);
-  
   u.sendBuffer();
 }
